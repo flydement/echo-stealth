@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>回声潜行 · Echo Stealth</title>
+  <link rel="stylesheet" href="styles/style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <h1>回声潜行</h1>
+        <span class="sub">ECHO STEALTH</span>
+      </div>
+      <div class="controls">
+        <select id="levelSelect" aria-label="选择关卡"></select>
+        <button id="btnReset" class="btn">重玩本关 (R)</button>
+        <button id="btnMute" class="btn" aria-label="切换静音">🔊</button>
+      </div>
+    </header>
+
+    <div class="hud">
+      <div class="stat"><span>关卡</span><strong id="hudLevel">1 / 4</strong></div>
+      <div class="stat"><span>能源核心</span><strong id="hudKeys">0 / 1</strong></div>
+      <div class="stat"><span>诱饵石子</span><strong id="hudPebbles">3</strong></div>
+      <div class="stat"><span>警报状态</span><strong id="hudAlert" class="calm">潜行中</strong></div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="840" height="520" aria-label="回声潜行游戏画布"></canvas>
+      <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal">
+          <h2 id="modalTitle">成功逃脱</h2>
+          <p id="modalDesc">你在漆黑中听声辨位，安全抵达出口。</p>
+          <p id="modalStats" class="modal-stats"></p>
+          <div class="modal-actions">
+            <button id="btnModalAction" class="btn primary">下一关</button>
+            <button id="btnModalRetry" class="btn">重玩本关</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="touch-pad" aria-label="触屏控制区">
+      <div class="dpad">
+        <button class="pad-btn" data-dir="up" aria-label="向上移动">▲</button>
+        <div class="dpad-mid">
+          <button class="pad-btn" data-dir="left" aria-label="向左移动">◀</button>
+          <button class="pad-btn" data-dir="down" aria-label="向下移动">▼</button>
+          <button class="pad-btn" data-dir="right" aria-label="向右移动">▶</button>
+        </div>
+      </div>
+      <div class="touch-actions">
+        <button id="btnTouchEcho" class="btn primary">按住蓄力回声</button>
+        <button id="btnTouchPebble" class="btn">丢诱饵石子</button>
+      </div>
+    </div>
+
+    <footer class="tips">
+      <span><kbd>WASD</kbd>/方向键 移动</span>
+      <span><kbd>Space</kbd> 或左键按住蓄力发射回声波</span>
+      <span><kbd>E</kbd> 或右键朝鼠标方向丢出诱饵石子</span>
+      <span class="warn">注意：大声波会照亮更远，但也会惊动暗处怪物！</span>
+    </footer>
+  </div>
+  <script src="js/game.js"></script>
+</body>
+</html>
