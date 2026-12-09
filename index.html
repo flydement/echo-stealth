@@ -16,28 +16,90 @@
       </div>
       <div class="controls">
         <select id="levelSelect" aria-label="选择关卡"></select>
-        <button id="btnReset" class="btn">重玩本关 (R)</button>
-        <button id="btnMute" class="btn" aria-label="切换静音">🔊</button>
+        <button id="btnEndless" class="btn accent" title="生成全新随机迷宫">无尽深渊</button>
+        <button id="btnReset" class="btn" title="重玩当前关卡 (R)">重玩 (R)</button>
+        <button id="btnPause" class="btn" title="暂停游戏 (P / Esc)">暂停</button>
+        <button id="btnGuide" class="btn" title="查看战术图鉴 (H)">图鉴</button>
+        <button id="btnMute" class="btn icon-btn" aria-label="切换静音" title="切换静音 (M)">🔊</button>
       </div>
     </header>
 
     <div class="hud">
-      <div class="stat"><span>关卡</span><strong id="hudLevel">1 / 4</strong></div>
+      <div class="stat"><span>关卡</span><strong id="hudLevel">1 / 8</strong></div>
       <div class="stat"><span>能源核心</span><strong id="hudKeys">0 / 1</strong></div>
       <div class="stat"><span>诱饵石子</span><strong id="hudPebbles">3</strong></div>
+      <div class="stat"><span>耗时</span><strong id="hudTimer" class="mono">0.0s</strong></div>
       <div class="stat"><span>警报状态</span><strong id="hudAlert" class="calm">潜行中</strong></div>
+      <div class="stat"><span>战绩</span><strong id="hudStars" class="gold">0/8 · 0S</strong></div>
     </div>
 
     <div class="canvas-wrap">
       <canvas id="gameCanvas" width="840" height="520" aria-label="回声潜行游戏画布"></canvas>
+
+      <!-- Win / Dead / Pause Modal -->
       <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
         <div class="modal">
+          <div id="modalBadge" class="modal-badge">CLEAR</div>
           <h2 id="modalTitle">成功逃脱</h2>
           <p id="modalDesc">你在漆黑中听声辨位，安全抵达出口。</p>
           <p id="modalStats" class="modal-stats"></p>
           <div class="modal-actions">
             <button id="btnModalAction" class="btn primary">下一关</button>
             <button id="btnModalRetry" class="btn">重玩本关</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tactical Guide Modal -->
+      <div id="guideOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+        <div class="modal guide-modal">
+          <div class="guide-head">
+            <h2 id="guideTitle">战术图鉴与声学法则</h2>
+            <button id="btnCloseGuide" class="btn icon-btn" aria-label="关闭图鉴">✕</button>
+          </div>
+          <div class="guide-grid">
+            <div class="guide-item">
+              <span class="dot cyan"></span>
+              <div>
+                <strong>回声探测（墙体遮挡）</strong>
+                <p>声波遇墙停止并留下霓虹轮廓记忆；隔墙时敌人听觉衰减 35%。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="dot green"></span>
+              <div>
+                <strong>静步潜行 & 吸音地毯</strong>
+                <p>按住 <kbd>Shift</kbd> 或踩在青绿地毯上移动，完全不会惊动捕手。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="dot amber"></span>
+              <div>
+                <strong>碎玻璃区</strong>
+                <p>普通走过会发出巨响并震屏；按住 <kbd>Shift</kbd> 轻步通过可大幅降噪。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="dot purple"></span>
+              <div>
+                <strong>共振开关 & 能量闸门</strong>
+                <p>用声波或投掷石子击中紫色菱形开关，即可永久开启对应闸门。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="dot sky"></span>
+              <div>
+                <strong>六边形回声中继塔</strong>
+                <p>声波触及后会无声二次放大，安全照亮深处盲区，不惊动敌人。</p>
+              </div>
+            </div>
+            <div class="guide-item">
+              <span class="dot crimson"></span>
+              <div>
+                <strong>三类暗影捕手</strong>
+                <p><b>圆型巡逻捕手</b>常规巡逻；<b>紫红六边监听者</b>听觉极敏、冲刺极快；<b>橙红菱形脉冲猎手</b>会定期发射红色声呐，被扫中时保持静止或静步即可隐匿！</p>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -54,17 +116,26 @@
       </div>
       <div class="touch-actions">
         <button id="btnTouchEcho" class="btn primary">按住蓄力回声</button>
-        <button id="btnTouchPebble" class="btn">丢诱饵石子</button>
+        <div class="touch-row">
+          <button id="btnTouchPebble" class="btn">丢诱饵石子</button>
+          <button id="btnTouchStealth" class="btn">静步潜行：关</button>
+        </div>
       </div>
     </div>
 
     <footer class="tips">
       <span><kbd>WASD</kbd>/方向键 移动</span>
-      <span><kbd>Space</kbd> 或左键按住蓄力发射回声波</span>
-      <span><kbd>E</kbd> 或右键朝鼠标方向丢出诱饵石子</span>
-      <span class="warn">注意：大声波会照亮更远，但也会惊动暗处怪物！</span>
+      <span><kbd>Shift</kbd> 静步潜行</span>
+      <span><kbd>Space</kbd> / 左键 蓄力回声</span>
+      <span><kbd>E</kbd> / 右键 投掷石子（可反弹）</span>
+      <span><kbd>P</kbd> 暂停 · <kbd>H</kbd> 图鉴</span>
+      <span class="warn">提示：零惊动且快速通关可获 S 级幽灵评价！</span>
     </footer>
   </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
