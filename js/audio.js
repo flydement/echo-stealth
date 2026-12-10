@@ -65,7 +65,7 @@
       try {
         const now = this.ctx.currentTime;
         this.ambientGain = this.ctx.createGain();
-        this.ambientGain.gain.setValueAtTime(0.028, now);
+        this.ambientGain.gain.setValueAtTime(0.026, now);
         this.ambientGain.connect(this.masterGain);
 
         const osc1 = this.ctx.createOscillator();
@@ -73,10 +73,10 @@
         const filter = this.ctx.createBiquadFilter();
         osc1.type = "sine";
         osc2.type = "triangle";
-        osc1.frequency.value = 46;
-        osc2.frequency.value = 69.2;
+        osc1.frequency.value = 44;
+        osc2.frequency.value = 66.2;
         filter.type = "lowpass";
-        filter.frequency.value = 140;
+        filter.frequency.value = 135;
 
         osc1.connect(filter);
         osc2.connect(filter);
@@ -106,7 +106,6 @@
       const vol = Math.min(0.14, 0.035 + maxR / 2600);
       const dur = Math.min(0.75, 0.22 + maxR / 700);
 
-      // Fundamental ping
       const o1 = ctx.createOscillator();
       const g1 = ctx.createGain();
       o1.type = "sine";
@@ -120,12 +119,11 @@
       o1.start(now);
       o1.stop(now + dur + 0.02);
 
-      // Harmonic shimmer
       const o2 = ctx.createOscillator();
       const g2 = ctx.createGain();
       o2.type = "triangle";
       o2.frequency.setValueAtTime(baseFreq * 2.0, now);
-      g2.gain.setValueAtTime(vol * 0.28, now);
+      g2.gain.setValueAtTime(vol * 0.26, now);
       g2.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.6);
       o2.connect(g2);
       g2.connect(dest);
@@ -140,7 +138,6 @@
       const dest = this._createPanner(pan);
 
       if (type === "glass") {
-        // Sharp crystalline crunch
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const bp = ctx.createBiquadFilter();
@@ -155,7 +152,6 @@
         src.start(now);
         src.stop(now + 0.17);
 
-        // Glass tinkle tones
         [2400, 3150, 4200].forEach((f, idx) => {
           const o = ctx.createOscillator();
           const og = ctx.createGain();
@@ -168,8 +164,35 @@
           o.start(now + idx * 0.018);
           o.stop(now + idx * 0.018 + 0.1);
         });
+      } else if (type === "water") {
+        const src = ctx.createBufferSource();
+        src.buffer = this.noiseBuffer;
+        const bp = ctx.createBiquadFilter();
+        bp.type = "bandpass";
+        bp.frequency.setValueAtTime(1100, now);
+        bp.frequency.exponentialRampToValueAtTime(420, now + 0.14);
+        bp.Q.value = 1.6;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.11, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.15);
+        src.connect(bp);
+        bp.connect(g);
+        g.connect(dest);
+        src.start(now);
+        src.stop(now + 0.16);
+
+        const drop = ctx.createOscillator();
+        const dg = ctx.createGain();
+        drop.type = "sine";
+        drop.frequency.setValueAtTime(520, now + 0.02);
+        drop.frequency.exponentialRampToValueAtTime(980, now + 0.09);
+        dg.gain.setValueAtTime(0.035, now + 0.02);
+        dg.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+        drop.connect(dg);
+        dg.connect(dest);
+        drop.start(now + 0.02);
+        drop.stop(now + 0.11);
       } else {
-        // Soft muffled footstep
         const src = ctx.createBufferSource();
         src.buffer = this.noiseBuffer;
         const lp = ctx.createBiquadFilter();
@@ -184,6 +207,28 @@
         src.start(now);
         src.stop(now + 0.075);
       }
+    }
+
+    playDash(pan) {
+      const ctx = this.init();
+      if (!ctx || !this.noiseBuffer) return;
+      const now = ctx.currentTime;
+      const dest = this._createPanner(pan);
+      const src = ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.setValueAtTime(340, now);
+      bp.frequency.exponentialRampToValueAtTime(1400, now + 0.14);
+      bp.Q.value = 1.2;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.09, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.18);
+      src.connect(bp);
+      bp.connect(g);
+      g.connect(dest);
+      src.start(now);
+      src.stop(now + 0.19);
     }
 
     playPebbleThrow(pan) {
@@ -221,6 +266,25 @@
         g.connect(dest);
         o.start(now + i * 0.045);
         o.stop(now + i * 0.045 + 0.17);
+      });
+    }
+
+    playStashPickup(pan) {
+      const ctx = this.init();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const dest = this._createPanner(pan);
+      [493.88, 739.99].forEach((f, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, now + idx * 0.05);
+        g.gain.setValueAtTime(0.07, now + idx * 0.05);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.05 + 0.18);
+        o.connect(g);
+        g.connect(dest);
+        o.start(now + idx * 0.05);
+        o.stop(now + idx * 0.05 + 0.2);
       });
     }
 
@@ -336,6 +400,24 @@
       g.connect(dest);
       o.start(now);
       o.stop(now + 0.25);
+    }
+
+    playAchievement() {
+      const ctx = this.init();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      [659.25, 880, 1318.5].forEach((f, idx) => {
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, now + idx * 0.07);
+        g.gain.setValueAtTime(0.065, now + idx * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.07 + 0.3);
+        o.connect(g);
+        g.connect(this.masterGain);
+        o.start(now + idx * 0.07);
+        o.stop(now + idx * 0.07 + 0.32);
+      });
     }
 
     playWin() {

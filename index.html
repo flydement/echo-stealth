@@ -16,25 +16,62 @@
       </div>
       <div class="controls">
         <select id="levelSelect" aria-label="选择关卡"></select>
-        <button id="btnEndless" class="btn accent" title="生成全新随机迷宫">无尽深渊</button>
-        <button id="btnReset" class="btn" title="重玩当前关卡 (R)">重玩 (R)</button>
+        <button id="btnDaily" class="btn gold-btn" title="全球统一今日随机种子">每日挑战</button>
+        <button id="btnEndless" class="btn accent" title="无尽深渊爬层挑战">无尽深渊</button>
+        <button id="btnEditor" class="btn" title="打开可视化关卡编辑器">编辑器</button>
+        <button id="btnReset" class="btn" title="重玩当前关卡 (R)">重玩</button>
         <button id="btnPause" class="btn" title="暂停游戏 (P / Esc)">暂停</button>
-        <button id="btnGuide" class="btn" title="查看战术图鉴 (H)">图鉴</button>
+        <button id="btnGuide" class="btn" title="查看战术图鉴与成就 (H)">图鉴</button>
         <button id="btnMute" class="btn icon-btn" aria-label="切换静音" title="切换静音 (M)">🔊</button>
       </div>
     </header>
 
+    <!-- Level Editor Toolbar -->
+    <div id="editorBar" class="editor-bar hidden" aria-label="关卡编辑器工具栏">
+      <div class="editor-tools">
+        <button class="btn ed-tool active" data-tool="wall">墙体</button>
+        <button class="btn ed-tool" data-tool="glass">碎玻璃</button>
+        <button class="btn ed-tool" data-tool="carpet">吸音毯</button>
+        <button class="btn ed-tool" data-tool="water">积水洼</button>
+        <button class="btn ed-tool" data-tool="key">核心</button>
+        <button class="btn ed-tool" data-tool="stash">补给箱</button>
+        <button class="btn ed-tool" data-tool="switch">开关</button>
+        <button class="btn ed-tool" data-tool="gate">闸门</button>
+        <button class="btn ed-tool" data-tool="relay">中继塔</button>
+        <button class="btn ed-tool" data-tool="patrol">巡逻者</button>
+        <button class="btn ed-tool" data-tool="listener">监听者</button>
+        <button class="btn ed-tool" data-tool="hunter">脉冲猎手</button>
+        <button class="btn ed-tool" data-tool="spawn">起点</button>
+        <button class="btn ed-tool" data-tool="exit">出口</button>
+        <button class="btn ed-tool" data-tool="erase">橡皮擦</button>
+      </div>
+      <div class="editor-actions">
+        <button id="btnEdPlay" class="btn primary">▶ 试玩</button>
+        <button id="btnEdExport" class="btn">导出码</button>
+        <button id="btnEdImport" class="btn">导入码</button>
+        <button id="btnEdClear" class="btn">清空</button>
+        <button id="btnEdClose" class="btn">退出</button>
+      </div>
+    </div>
+
     <div class="hud">
-      <div class="stat"><span>关卡</span><strong id="hudLevel">1 / 8</strong></div>
+      <div class="stat"><span>关卡</span><strong id="hudLevel">1 / 12</strong></div>
       <div class="stat"><span>能源核心</span><strong id="hudKeys">0 / 1</strong></div>
       <div class="stat"><span>诱饵石子</span><strong id="hudPebbles">3</strong></div>
+      <div class="stat"><span>暗影闪避</span><strong id="hudDash" class="calm">就绪 (Q)</strong></div>
       <div class="stat"><span>耗时</span><strong id="hudTimer" class="mono">0.0s</strong></div>
       <div class="stat"><span>警报状态</span><strong id="hudAlert" class="calm">潜行中</strong></div>
-      <div class="stat"><span>战绩</span><strong id="hudStars" class="gold">0/8 · 0S</strong></div>
+      <div class="stat"><span>战绩</span><strong id="hudStars" class="gold">0/12 · 0S</strong></div>
     </div>
 
     <div class="canvas-wrap">
       <canvas id="gameCanvas" width="840" height="520" aria-label="回声潜行游戏画布"></canvas>
+
+      <!-- Achievement Toast -->
+      <div id="achievementToast" class="ach-toast hidden" role="status" aria-live="polite">
+        <strong id="toastTitle">🏆 解锁成就</strong>
+        <p id="toastDesc"></p>
+      </div>
 
       <!-- Win / Dead / Pause Modal -->
       <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
@@ -50,19 +87,23 @@
         </div>
       </div>
 
-      <!-- Tactical Guide Modal -->
+      <!-- Tactical Guide & Achievements Modal -->
       <div id="guideOverlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="guideTitle">
         <div class="modal guide-modal">
           <div class="guide-head">
-            <h2 id="guideTitle">战术图鉴与声学法则</h2>
+            <div class="guide-tabs">
+              <button id="tabGuide" class="btn active">战术图鉴</button>
+              <button id="tabAchievements" class="btn">成就徽章</button>
+            </div>
             <button id="btnCloseGuide" class="btn icon-btn" aria-label="关闭图鉴">✕</button>
           </div>
-          <div class="guide-grid">
+
+          <div id="panelGuide" class="guide-grid">
             <div class="guide-item">
               <span class="dot cyan"></span>
               <div>
-                <strong>回声探测（墙体遮挡）</strong>
-                <p>声波遇墙停止并留下霓虹轮廓记忆；隔墙时敌人听觉衰减 35%。</p>
+                <strong>回声探测 & 暗影闪避 (Q)</strong>
+                <p>声波遇墙停止并留存轮廓；按 <kbd>Q</kbd> 可无声短距冲刺，瞬间越过危险区（冷却 4.5s）。</p>
               </div>
             </div>
             <div class="guide-item">
@@ -75,31 +116,35 @@
             <div class="guide-item">
               <span class="dot amber"></span>
               <div>
-                <strong>碎玻璃区</strong>
-                <p>普通走过会发出巨响并震屏；按住 <kbd>Shift</kbd> 轻步通过可大幅降噪。</p>
+                <strong>碎玻璃 & 蓝色积水洼</strong>
+                <p>碎玻璃会发出巨响；积水洼会减速溅水并在离开后 2.5 秒内留下湿脚印，按 <kbd>Shift</kbd> 可显著降噪。</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="dot purple"></span>
               <div>
-                <strong>共振开关 & 能量闸门</strong>
-                <p>用声波或投掷石子击中紫色菱形开关，即可永久开启对应闸门。</p>
+                <strong>反弹石子、补给箱与共振门</strong>
+                <p>右键 / <kbd>E</kbd> 预览墙面反弹轨迹；拾取紫色补给箱补充石子；声波或石子击中菱形开关可开启能量闸门。</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="dot sky"></span>
               <div>
                 <strong>六边形回声中继塔</strong>
-                <p>声波触及后会无声二次放大，安全照亮深处盲区，不惊动敌人。</p>
+                <p>声波触及后会无声二次放大，安全照亮深处盲区，不惊动捕手。</p>
               </div>
             </div>
             <div class="guide-item">
               <span class="dot crimson"></span>
               <div>
                 <strong>三类暗影捕手</strong>
-                <p><b>圆型巡逻捕手</b>常规巡逻；<b>紫红六边监听者</b>听觉极敏、冲刺极快；<b>橙红菱形脉冲猎手</b>会定期发射红色声呐，被扫中时保持静止或静步即可隐匿！</p>
+                <p><b>巡逻捕手</b>常规巡逻；<b>监听者</b>听觉极敏、冲刺极快；<b>脉冲猎手</b>定期释放红波，被扫中时静止或静步即可隐匿。</p>
               </div>
             </div>
+          </div>
+
+          <div id="panelAchievements" class="ach-grid hidden">
+            <div id="achievementList" class="ach-list"></div>
           </div>
         </div>
       </div>
@@ -115,26 +160,30 @@
         </div>
       </div>
       <div class="touch-actions">
-        <button id="btnTouchEcho" class="btn primary">按住蓄力回声</button>
         <div class="touch-row">
-          <button id="btnTouchPebble" class="btn">丢诱饵石子</button>
-          <button id="btnTouchStealth" class="btn">静步潜行：关</button>
+          <button id="btnTouchEcho" class="btn primary">蓄力回声</button>
+          <button id="btnTouchDash" class="btn accent">暗影闪避</button>
+        </div>
+        <div class="touch-row">
+          <button id="btnTouchPebble" class="btn">丢石子</button>
+          <button id="btnTouchStealth" class="btn">静步：关</button>
         </div>
       </div>
     </div>
 
     <footer class="tips">
-      <span><kbd>WASD</kbd>/方向键 移动</span>
-      <span><kbd>Shift</kbd> 静步潜行</span>
-      <span><kbd>Space</kbd> / 左键 蓄力回声</span>
-      <span><kbd>E</kbd> / 右键 投掷石子（可反弹）</span>
-      <span><kbd>P</kbd> 暂停 · <kbd>H</kbd> 图鉴</span>
-      <span class="warn">提示：零惊动且快速通关可获 S 级幽灵评价！</span>
+      <span><kbd>WASD</kbd> 移动</span>
+      <span><kbd>Shift</kbd> 静步</span>
+      <span><kbd>Q</kbd> 暗影闪避</span>
+      <span><kbd>Space</kbd>/左键 蓄力回声</span>
+      <span><kbd>E</kbd>/右键 投掷石子</span>
+      <span><kbd>P</kbd> 暂停 · <kbd>H</kbd> 图鉴/成就</span>
     </footer>
   </div>
 
   <script src="js/audio.js"></script>
   <script src="js/levels.js"></script>
+  <script src="js/editor.js"></script>
   <script src="js/renderer.js"></script>
   <script src="js/game.js"></script>
 </body>
